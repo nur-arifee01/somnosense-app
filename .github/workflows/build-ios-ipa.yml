@@ -1,0 +1,46 @@
+name: Build SomnoSense iOS IPA (Unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        working-directory: example
+        run: flutter pub get
+
+      - name: Install CocoaPods dependencies
+        working-directory: example/ios
+        run: pod install --repo-update
+
+      - name: Build iOS Release (No Codesign)
+        working-directory: example
+        run: flutter build ios --release --no-codesign
+
+      - name: Package Runner.app into IPA
+        working-directory: example
+        run: |
+          rm -rf Payload SomnoSense-iOS.ipa
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r SomnoSense-iOS.ipa Payload
+
+      - name: Upload SomnoSense-iOS.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SomnoSense-iOS-IPA
+          path: example/SomnoSense-iOS.ipa
+          retention-days: 30
