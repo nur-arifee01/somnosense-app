@@ -1,0 +1,31 @@
+workflows:
+  ios-unsigned-ipa:
+    name: Build SomnoSense iOS IPA (Unsigned)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install Flutter dependencies
+        script: |
+          cd example
+          flutter pub get
+      - name: Install CocoaPods dependencies
+        script: |
+          cd example/ios
+          pod install --repo-update
+      - name: Build iOS Release (No Codesign)
+        script: |
+          cd example
+          flutter build ios --release --no-codesign
+      - name: Package Runner.app into IPA
+        script: |
+          cd example
+          rm -rf Payload SomnoSense-iOS.ipa
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r SomnoSense-iOS.ipa Payload
+    artifacts:
+      - example/SomnoSense-iOS.ipa
